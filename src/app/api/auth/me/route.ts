@@ -9,10 +9,9 @@ export async function GET() {
   }
 
   const { user, company } = await withTenantContext(current.companyId, async (tx) => {
-    const [user, company] = await Promise.all([
-      tx.user.findUnique({ where: { id: current.sub } }),
-      tx.company.findUnique({ where: { id: current.companyId } }),
-    ]);
+    // Sequencial: uma transacao Prisma compartilha uma unica conexao fisica.
+    const user = await tx.user.findUnique({ where: { id: current.sub } });
+    const company = await tx.company.findUnique({ where: { id: current.companyId } });
     return { user, company };
   });
 

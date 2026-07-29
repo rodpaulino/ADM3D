@@ -44,22 +44,24 @@ export default async function ProductDetailPage({ params }: PageProps) {
         return { product: null, categories: [], materials: [], printers: [], company: null };
       }
 
-      const [categories, materials, printers, company] = await Promise.all([
-        tx.productCategory.findMany({
-          orderBy: { name: "asc" },
-          select: { id: true, name: true, codePrefix: true },
-        }),
-        tx.material.findMany({
-          orderBy: { createdAt: "desc" },
-          select: { id: true, manufacturer: true, colorSpec: true, unit: true },
-        }),
-        tx.printer.findMany({
-          where: { isActive: true },
-          orderBy: { name: "asc" },
-          select: { id: true, name: true, powerKw: true, maintenanceCostPerHour: true },
-        }),
-        tx.company.findUnique({ where: { id: current.companyId } }),
-      ]);
+      // Sequencial, nao Promise.all: as queries de uma transacao Prisma compartilham UMA
+      // conexao fisica (node-postgres so processa uma query por vez por client) -- disparar
+      // varias ao mesmo tempo na mesma tx nao paraleliza nada (o driver so enfileira por
+      // baixo dos panos) e o pg avisa que essa fila implicita esta deprecada.
+      const categories = await tx.productCategory.findMany({
+        orderBy: { name: "asc" },
+        select: { id: true, name: true, codePrefix: true },
+      });
+      const materials = await tx.material.findMany({
+        orderBy: { createdAt: "desc" },
+        select: { id: true, manufacturer: true, colorSpec: true, unit: true },
+      });
+      const printers = await tx.printer.findMany({
+        where: { isActive: true },
+        orderBy: { name: "asc" },
+        select: { id: true, name: true, powerKw: true, maintenanceCostPerHour: true },
+      });
+      const company = await tx.company.findUnique({ where: { id: current.companyId } });
 
       return { product, categories, materials, printers, company };
     },

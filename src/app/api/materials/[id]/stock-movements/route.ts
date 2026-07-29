@@ -45,19 +45,18 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     const result = await withTenantContext(current.companyId, async (tx) => {
       await adjustMaterialStock(tx, id, delta);
 
-      const [updatedMaterial, movement] = await Promise.all([
-        tx.material.findUniqueOrThrow({ where: { id } }),
-        tx.stockMovement.create({
-          data: {
-            companyId: current.companyId,
-            materialId: id,
-            type: input.type,
-            reason: input.reason,
-            quantity: String(delta),
-            createdById: current.sub,
-          },
-        }),
-      ]);
+      // Sequencial: uma transacao Prisma compartilha uma unica conexao fisica.
+      const updatedMaterial = await tx.material.findUniqueOrThrow({ where: { id } });
+      const movement = await tx.stockMovement.create({
+        data: {
+          companyId: current.companyId,
+          materialId: id,
+          type: input.type,
+          reason: input.reason,
+          quantity: String(delta),
+          createdById: current.sub,
+        },
+      });
 
       return { material: updatedMaterial, movement };
     });

@@ -22,15 +22,18 @@ export default async function FinancePage({ searchParams }: PageProps) {
     buildMonthlyReport(tx, current.companyId, month),
   );
 
-  const monthLabel = new Intl.DateTimeFormat("pt-BR", {
+  const rawMonthLabel = new Intl.DateTimeFormat("pt-BR", {
     month: "long",
     year: "numeric",
   }).format(monthRange(month).start);
+  // So a primeira letra maiuscula ("Junho de 2026") -- a classe CSS `capitalize` deixaria
+  // cada palavra maiuscula, incluindo o "de" ("Junho De 2026").
+  const monthLabel = rawMonthLabel.charAt(0).toUpperCase() + rawMonthLabel.slice(1);
 
   return (
     <div className="flex flex-1 flex-col gap-8 px-6 py-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold capitalize text-black dark:text-zinc-50">
+        <h1 className="text-xl font-semibold text-black dark:text-zinc-50">
           Financeiro — {monthLabel}
         </h1>
         <div className="flex gap-3 text-sm font-medium text-black dark:text-zinc-50">
